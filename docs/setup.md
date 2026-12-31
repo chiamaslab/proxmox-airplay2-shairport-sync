@@ -1,10 +1,10 @@
-# Set up one AirPlay 2 zone
+# Set up an AirPlay 2 zone with LXC bind mounts
 
-[Project overview](../README.md) · [Original installation](original.md) · [Troubleshooting](#troubleshooting)
+[Project overview](../README.md) · [Three-zone configuration](original.md) · [Troubleshooting](#troubleshooting)
 
-This walkthrough builds **Kitchen** in a fresh Debian 12 container. The examples use sound card **2**, playback device **0** and container **501**. Substitute your own numbers throughout.
+This is the bind-mount method I use for all three rooms. We'll set up **Kitchen** in Debian 12 container **501**. On the host, the kitchen adapter happens to be card **2**. The bind mounts give it the name **card 0** inside the container. That lets every room use `plughw:0,0` even when the host assigns different card numbers.
 
-The commands target [NQPTP 1.2.9](https://github.com/mikebrady/nqptp/tree/1.2.9) and [Shairport Sync 5.9](https://github.com/mikebrady/shairport-sync/tree/5.9). These are example versions for a new install. If you already run an older release, read the [upstream upgrade notes](https://github.com/mikebrady/shairport-sync/blob/5.9/BUILD.md) first. Version 5 changed the build options, configuration and service units.
+For the **untested alternative**, see [native Proxmox passthrough](native-passthrough.md). Use only one method per container.
 
 ## 1. Identify the USB port
 
@@ -21,54 +21,57 @@ For example, the kitchen adapter might show up like this.
 pci-0000:00:14.0-usb-0:8.3:1.0 -> ../controlC2
 ```
 
-Here `8.3` identifies a port in this USB layout, and `C2` means ALSA card 2 **on this boot**. Look for a playback entry for `02-00` in `/proc/asound/pcm`. The optional mapping checker supports playback device 0 only. Check that both device nodes exist.
+Here `8.3` identifies a port in this USB layout, and `C2` means ALSA card 2 **on this boot**. Look for a playback entry for `02-00` in `/proc/asound/pcm`. The optional mapping checker supports playback device 0 only. Check the device files and their numeric group IDs.
 
 ```bash
-ls -l /dev/snd/controlC2 /dev/snd/pcmC2D0p
+ls -ln /dev/snd/controlC2 /dev/snd/pcmC2D0p /dev/snd/timer
 ```
 
-The first node controls the card. The second sends audio to playback device 0. The final `p` means playback. A node ending in `c` is for capture.
+The first node controls the card. The second sends audio to playback device 0. The final `p` means playback. The third is the shared ALSA timer used in the bind-mount setup.
 
 ## 2. Create a container
 
-**On the host**, use a Proxmox VE version that lists `dev[n]` in `man pct.conf`. Create an unprivileged Debian 12 container in the web UI or use the commands below as root. Use an unused ID, your bridge and your storage names. Connect the bridge to the same trusted LAN as the AirPlay sender.
+**On the Proxmox host**, use an unused ID and substitute your storage and bridge names. Connect the bridge to the same trusted LAN as the AirPlay sender. Download a Debian 12 standard template under **local → CT Templates → Templates**. Check its volume ID with `pveam list local`.
 
-Download a Debian 12 standard template under **local → CT Templates → Templates**. Find its volume ID with `pveam list local`. This example selects the first matching local Debian 12 template and reserves extra RAM and disk for compilation.
+> [!IMPORTANT]
+> The command below creates a **privileged container**. [Use this only in a trusted environment](https://github.com/proxmox/pve-docs/blob/master/pct.adoc#privileged-containers). Bind mounts preserve host ownership, so the host and guest audio group IDs must match for this example.
+>
+> My original creation command left the privilege mode implicit. [The default changed in Proxmox VE 9](https://github.com/proxmox/pve-container/blob/045dd6d6a753f58cd5467d2be84f5d72325fdb78/debian/changelog#L686-L690). An unprivileged guest needs a suitable group mapping or equivalent device permissions. Leave existing containers in their current mode.
+
+My containers run with one core, 128 MB of RAM, a 2 GB disk and no swap. The example below uses those settings. If you need more space or RAM to compile the receiver, increase the allocation before building.
 
 ```bash
 template=$(pveam list local | awk '/debian-12-standard_.*_amd64.tar/ {print $1; exit}')
 test -n "$template" && pct create 501 "$template" \
-  --hostname airplay-kitchen --ostype debian --unprivileged 1 \
-  --cores 1 --memory 1024 --rootfs local-lvm:4 \
-  --features nesting=1 \
+  --hostname airplay-kitchen --ostype debian --unprivileged 0 \
+  --cores 1 --memory 128 --swap 0 --rootfs local-lvm:2 \
+  --features keyctl=1,nesting=1 \
   --net0 name=eth0,bridge=vmbr0,ip=dhcp,type=veth \
-  --onboot 0
+  --onboot 1 --startup order=31,up=8
 ```
 
-Nesting lets systemd isolate services and exposes some host information through `/proc` and `/sys`. See the [Proxmox feature options](https://github.com/proxmox/pve-docs/blob/master/generated/pct.conf.5-opts.adoc). Leave automatic startup off while checking the routing.
+Check that creation succeeded and leave the container stopped. The [feature settings](https://github.com/proxmox/pve-docs/blob/master/generated/pct.conf.5-opts.adoc) match my configuration. Nesting exposes some host information through `/proc` and `/sys`. The `keyctl` option applies only to unprivileged containers.
 
-After confirming that creation succeeded, start the new container, read the **guest's** audio group ID, then shut it down.
+## 3. Bind the room's DAC to card 0
 
-```bash
-pct start 501
-pct exec 501 -- getent group audio
-pct shutdown 501
+**On the host**, edit the active configuration in `/etc/pve/lxc/501.conf` while the guest is stopped. Back up any existing configuration outside `/etc/pve` first. Add the following lines once, above any snapshot sections.
+
+```text
+lxc.cgroup2.devices.allow: c 116:* rwm
+lxc.mount.entry: /dev/snd/controlC2 dev/snd/controlC0 none bind,create=file
+lxc.mount.entry: /dev/snd/pcmC2D0p  dev/snd/pcmC0D0p  none bind,create=file
+lxc.mount.entry: /dev/snd/timer     dev/snd/timer     none bind,create=file
 ```
 
-A result like `audio:x:29:` means the group ID is 29. Use the actual ID below.
+**Change only the host paths on the left.** If your DAC is card 1, use `/dev/snd/controlC1` and `/dev/snd/pcmC1D0p`. Keep `dev/snd/controlC0` and `dev/snd/pcmC0D0p` on the right in every room. Leave the timer line unchanged.
 
-## 3. Pass the DAC through
-
-**On the host**, use [Proxmox device passthrough](https://github.com/proxmox/pve-docs/blob/master/generated/pct.conf.5-opts.adoc) to give the stopped container access to the two sound devices. These commands assume the new container's `dev0` and `dev1` slots are free.
+The first line allows access to all ALSA device numbers at the cgroup level. The three mount entries determine which device files appear in the guest. File permissions still apply. Avoid mounting the whole `/dev/snd` directory.
 
 ```bash
-pct set 501 \
-  --dev0 path=/dev/snd/controlC2,gid=29,mode=0660 \
-  --dev1 path=/dev/snd/pcmC2D0p,gid=29,mode=0660
 pct config 501
 ```
 
-Confirm the device paths. If you have the repository on the host, you can also run the [USB mapping check](../README.md#after-a-reboot). Then start the container and enter its shell.
+Compare the source paths with step 1. The optional [USB mapping check](../README.md#after-a-reboot) should report `plughw:0,0 (bind)`. Then start the container and enter its shell.
 
 ```bash
 pct start 501
@@ -77,10 +80,13 @@ pct enter 501
 
 ## 4. Install the receiver
 
-**Inside the container**, run the following blocks as root on a fresh Debian 12 system. Stop if any command fails. Check that the device files belong to the `audio` group.
+**Inside the container**, run these commands as root on a fresh Debian 12 system. Stop if any command fails. Verify the group ID on the sound devices matches the guest's `audio` group.
+
+The build examples use [NQPTP 1.2.9](https://github.com/mikebrady/nqptp/tree/1.2.9) and [Shairport Sync 5.9](https://github.com/mikebrady/shairport-sync/tree/5.9). My installation notes didn't record the exact release versions. For an existing installation, read the [upstream upgrade notes](https://github.com/mikebrady/shairport-sync/blob/5.9/BUILD.md) before rebuilding.
 
 ```bash
-ls -l /dev/snd/
+ls -ln /dev/snd/
+getent group audio
 apt-get update
 apt-get install -y --no-install-recommends \
   build-essential git ca-certificates pkg-config autoconf automake libtool \
@@ -126,47 +132,53 @@ Both version strings should include `smi11`, the shared memory interface used by
 
 ## 5. Test the speakers and name the room
 
-**Inside the container**, turn the amplifier down first. Use the same account that will run the service. This test plays spoken left and right channel names once, without needing an AirPlay sender.
+Turn the amplifier down first. **Inside the container**, check for `controlC0` and `pcmC0D0p` and test as the service account. These commands use card 0 in every room. Listen for the left and right channel names in the kitchen only.
 
 ```bash
-runuser -u shairport-sync -- speaker-test -D plughw:2,0 -c 2 -t wav -l 1
+ls -ln /dev/snd/controlC0 /dev/snd/pcmC0D0p
+runuser -u shairport-sync -- amixer -c 0 scontrols
+runuser -u shairport-sync -- speaker-test -D plughw:0,0 -c 2 -t wav -l 1
 ```
 
-**Which number goes in `plughw:2,0`?** The first number is the sound card the container sees. This guide passes card 2 through under its own name, so the kitchen uses `plughw:2,0`. In [my original setup](original.md#why-every-guest-uses-card-0), each container calls its own sound card 0, so every room uses `plughw:0,0`. The second number selects the playback device on that card.
+If the DAC starts muted, use `alsamixer -c 0` to unmute the output at a low level and repeat the test. See [volume and service restarts](original.md#volume-and-service-restarts) for the startup workaround.
 
-If the DAC is muted, inspect `amixer -c 2 scontrols` and use `alsamixer -c 2` to unmute the appropriate output at a low level. Fix local playback before proceeding.
-
-Use this as the complete contents of `/etc/shairport-sync.conf` on the new guest. The installer leaves a reference copy at `/etc/shairport-sync.conf.sample`. Set a unique AirPlay name and match `output_device` to the successful speaker test.
+Here is the kitchen configuration for `/etc/shairport-sync.conf`. My adapters have a mixer control called `Speaker`. Use the control name reported by `amixer` or omit `mixer_control_name` to use software volume.
 
 ```conf
 general = {
   name = "Kitchen";
-  service_type = "airplay2";
   output_backend = "alsa";
 };
 
 alsa = {
-  output_device = "plughw:2,0";
+  output_device = "plughw:0,0";
+  mixer_control_name = "Speaker";
 };
 ```
 
-This uses software volume control. If you prefer a hardware mixer, confirm its name first and consult the [ALSA settings](https://github.com/mikebrady/shairport-sync/blob/5.9/scripts/shairport-sync.conf).
+If the service can't open the hardware mixer, add `mixer_device = "hw:0";` to the `alsa` block. See the [Shairport Sync ALSA settings](https://github.com/mikebrady/shairport-sync/blob/5.9/scripts/shairport-sync.conf).
 
 ```bash
 systemctl enable --now shairport-sync
 systemctl is-active avahi-daemon nqptp shairport-sync
 ```
 
-Expect three `active` lines. Pick **Kitchen** on your phone and confirm that only the kitchen speakers play. Repeat for each additional zone, giving it a distinct hostname, network identity, DAC and AirPlay name. Finally, select two rooms together and listen for sync.
+Expect three `active` lines. Pick **Kitchen** on your phone and confirm that only the kitchen speakers play.
 
-To have the zone start with the server, leave the container with `exit` and run `pct set 501 --onboot 1` on the host. Automatic startup uses the saved card numbers. If a wrong-room start would be disruptive, keep automatic startup off and check each mapping before starting the guests.
+## 6. Add another room
+
+Repeat the setup with a different container ID, hostname and DAC. Use that room's host card number on the left of the two bind mounts. Change the AirPlay `name` in the guest and keep `output_device = "plughw:0,0";`. See the [three-zone mapping table](original.md) for examples.
+
+For a multi-room test, play music on an iPhone or iPad, open [AirPlay in Control Center](https://support.apple.com/en-us/105068) and select two rooms. You can also select an AirPlay 2 smart TV, Apple TV, HomePod or compatible speaker on the same network. Listen for the same track playing in sync.
 
 ## When a card number changes
 
-1. Stop playback. On the host, inspect `ls -l /dev/snd/by-path/` and `pct config 501`. Check all zones because two cards may have swapped.
-2. Shut down affected containers with `pct shutdown 501`, substituting each ID. For the original bind mounts, follow the [card 0 recovery notes](original.md#recover-after-renumbering) instead of the remaining steps.
-3. Repeat [the passthrough step](#3-pass-the-dac-through) with both updated paths, keeping each guest's group ID. Check the mappings before starting the guests.
-4. Inside each affected guest, stop the receiver with `systemctl stop shairport-sync`. Change the card number in `output_device`, run the speaker test with that number, then run `systemctl start shairport-sync`.
+The containers start automatically using the saved host paths. If the kitchen's USB port now points to card **1** instead of **2**, correct the host mapping before playing music.
+
+1. Stop playback. Compare `ls -l /dev/snd/by-path/` with `pct config 501` on the host. Check every room because two cards may have swapped.
+2. Shut down the affected containers with `pct shutdown 501`, substituting each ID. Back up their configurations outside `/etc/pve`.
+3. In the active section of `/etc/pve/lxc/501.conf`, change the [two source paths](#3-bind-the-rooms-dac-to-card-0) to `/dev/snd/controlC1` and `/dev/snd/pcmC1D0p`. Keep the destinations at `C0`. Leave the timer, snapshot sections and Shairport Sync configuration alone.
+4. Correct the other affected rooms. Run the [mapping check](../README.md#after-a-reboot) for each one, then start each container with `pct start 501`, substituting its ID. Test one room at a time at low volume.
 
 ## Troubleshooting
 
