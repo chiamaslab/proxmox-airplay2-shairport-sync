@@ -1,32 +1,34 @@
 # Multi-room AirPlay 2 on Proxmox
 
-![A phone streams to a home server with three USB audio adapters. Speakers play in the kitchen, on the porch and beside the pool.](docs/images/three-zones.jpg)
+![A phone streams music to a central rack of audio equipment. Ceiling speakers play in the kitchen, on the porch and over the pool patio.](docs/images/three-zones.jpg)
 
-Start a song in the **Kitchen**, then add the **Porch** and **Patio** from the AirPlay menu on your phone. One Proxmox server drives all three zones through three USB sound cards.
+Start a song in the **Kitchen**, then add the **Porch** and **Patio** from the AirPlay menu on your phone. One Proxmox server, three USB sound cards and a rack of small stereo amps drive the ceiling speakers throughout the house.
 
-I've used this setup regularly for about a year and it's been stable. The one thing worth checking after a server reboot is which USB card Linux assigned to each room.
+I've used this three-zone setup regularly for about a year and it's been stable. The one thing worth checking after a server reboot is which USB card Linux assigned to each room.
 
-**[Set up your first zone](docs/setup.md)** · [See the original configuration](docs/original.md) · [Check a USB mapping](#after-a-reboot)
+**[Set up your first zone](docs/setup.md)** · [See my three-zone configuration](docs/original.md) · [Check a USB mapping](#after-a-reboot)
 
 ## How the audio gets there
 
-![AirPlay 2 over the LAN reaches three Proxmox containers. LXC 501 uses DAC port 8.3 for the kitchen, 502 uses 8.2 for the driveway and porch, and 503 uses 8.1 for the pool and patio.](docs/images/signal-path.svg)
+![AirPlay reaches three Proxmox containers. Each sends audio through its own USB sound card and stereo amp to the ceiling speakers in its zone.](docs/images/signal-path.svg)
 
-Each room has its own Debian LXC container, IP address and USB digital-to-analog converter (DAC). The DAC feeds an amplifier or powered speakers. Pick one room in the AirPlay menu, or check several to play them together.
+Each zone appears as a separate AirPlay destination. Pick **Kitchen**, for example, and the phone streams to container 501 on the server. The USB sound card on port 8.3 acts as a digital-to-analog converter (DAC). A short cable carries its analog signal to the kitchen amp in the rack. From there, speaker wire runs to the kitchen ceiling.
 
-Inside each container, **Avahi** advertises the receiver on the local network. **[Shairport Sync](https://github.com/mikebrady/shairport-sync)** receives the stream, uses timing from **[NQPTP](https://github.com/mikebrady/nqptp)** to keep playback in sync, and sends the audio to the room's DAC through Linux's ALSA sound system.
+Each Debian container runs **Avahi** to advertise the room on the network and **[Shairport Sync](https://github.com/mikebrady/shairport-sync)** to receive the music. When you select several rooms, Shairport Sync uses timing from **[NQPTP](https://github.com/mikebrady/nqptp)** to keep them in sync.
 
 ## Build one room first
 
-- **Server** — A Proxmox VE host with a Debian container on the same LAN as the AirPlay sender.
-- **Audio** — One USB sound card per zone. The original setup uses C-Media adapters (`0d8c:0014`) on a powered USB 2.0 hub.
-- **Speakers** — A line input on an amplifier or powered speakers for each zone.
+The server and powered USB hub are shared. For each room, add one Debian LXC container on your home network and wire up the following hardware.
+
+1. **USB sound card** — Plug one adapter into the powered hub. I use C-Media adapters (`0d8c:0014`).
+2. **Stereo amp** — One inexpensive option is the [Fosi Audio TB10A](https://www.amazon.com/Audio-Amplifier-Receiver-Integrated-Speakers/dp/B076P2VS9H). Use a 3.5 mm stereo to dual RCA cable to connect the sound card's output to the amp's [left and right inputs](https://fosiaudio.com/products/home-audio-amplifier-receiver-tb10a).
+3. **Ceiling speakers** — Run speaker wire from the amp's left and right outputs to the passive ceiling speakers in that room. Label both ends of each run so you can trace it back to the rack.
 
 Follow the [installation guide](docs/setup.md) to connect the first DAC, build the receiver and test left and right audio. Then repeat with a different container ID, USB port and AirPlay name. You can restart one room's receiver without stopping music in the others.
 
 ## After a reboot
 
-**Label the physical ports.** A DAC can stay in the same USB socket and move from ALSA card 2 to card 0 when Linux redetects the hardware. A static container configuration could then play Kitchen audio by the pool.
+**Label the physical ports.** Linux can change a sound card's number after a reboot even if it stays in the same USB socket. If two cards swap numbers, selecting Kitchen could start music by the pool.
 
 On the Proxmox host, find the USB link for your room. From a copy of this repository, run the [read-only checker](scripts/check-dac.sh) with your container ID and the full path. Here is the kitchen example.
 
@@ -35,12 +37,6 @@ ls -l /dev/snd/by-path/
 bash scripts/check-dac.sh 501 /dev/snd/by-path/pci-0000:00:14.0-usb-0:8.3:1.0
 ```
 
-The checker expects one DAC per guest and playback device 0 (`pcmC…D0p`). It compares the control and playback nodes with the current Proxmox configuration, reports the expected guest ALSA device and exits nonzero on a mismatch. It doesn't change the configuration or test live audio.
+The checker tells you whether the container is configured for the card in that USB port. It assumes one card per container and playback device 0. It won't change any settings or play sound.
 
 [Fix a changed card number](docs/setup.md#when-a-card-number-changes) · [Troubleshoot discovery and audio](docs/setup.md#troubleshooting)
-
-## About this repository
-
-This is a build guide and a diagnostic script. The [original installation](docs/original.md) maps each DAC to card 0 inside its container. The [fresh install](docs/setup.md) uses Proxmox device passthrough and keeps the host card number. The year of use refers to the original installation.
-
-To run the checker's tests without Proxmox or audio hardware, use `bash tests/check-dac.sh`.

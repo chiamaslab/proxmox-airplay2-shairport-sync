@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) · [Original installation](original.md) · [Troubleshooting](#troubleshooting)
 
-This walkthrough builds **Kitchen** in a fresh Debian 12 container. It uses Proxmox's [device passthrough](https://github.com/proxmox/pve-docs/blob/master/generated/pct.conf.5-opts.adoc) (`dev0`, `dev1`) and keeps the same ALSA card number on the host and in the guest. The examples use card **2**, playback device **0** and container **501**. Substitute your own numbers throughout.
+This walkthrough builds **Kitchen** in a fresh Debian 12 container. The examples use sound card **2**, playback device **0** and container **501**. Substitute your own numbers throughout.
 
 The commands target [NQPTP 1.2.9](https://github.com/mikebrady/nqptp/tree/1.2.9) and [Shairport Sync 5.9](https://github.com/mikebrady/shairport-sync/tree/5.9). These are example versions for a new install. If you already run an older release, read the [upstream upgrade notes](https://github.com/mikebrady/shairport-sync/blob/5.9/BUILD.md) first. Version 5 changed the build options, configuration and service units.
 
@@ -59,7 +59,7 @@ A result like `audio:x:29:` means the group ID is 29. Use the actual ID below.
 
 ## 3. Pass the DAC through
 
-**On the host**, assign the two nodes to the stopped container. These commands assume the new container's `dev0` and `dev1` slots are free.
+**On the host**, use [Proxmox device passthrough](https://github.com/proxmox/pve-docs/blob/master/generated/pct.conf.5-opts.adoc) to give the stopped container access to the two sound devices. These commands assume the new container's `dev0` and `dev1` slots are free.
 
 ```bash
 pct set 501 \
@@ -131,6 +131,8 @@ Both version strings should include `smi11`, the shared memory interface used by
 ```bash
 runuser -u shairport-sync -- speaker-test -D plughw:2,0 -c 2 -t wav -l 1
 ```
+
+**Which number goes in `plughw:2,0`?** The first number is the sound card the container sees. This guide passes card 2 through under its own name, so the kitchen uses `plughw:2,0`. In [my original setup](original.md#why-every-guest-uses-card-0), each container calls its own sound card 0, so every room uses `plughw:0,0`. The second number selects the playback device on that card.
 
 If the DAC is muted, inspect `amixer -c 2 scontrols` and use `alsamixer -c 2` to unmute the appropriate output at a low level. Fix local playback before proceeding.
 

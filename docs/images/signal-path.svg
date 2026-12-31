@@ -1,50 +1,81 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
-     width="1120" height="366" viewBox="0 0 1120 366" role="img" aria-labelledby="title desc">
-  <title id="title">Three AirPlay 2 receivers on one Proxmox host</title>
-  <desc id="desc">A phone streams over the LAN to three Debian containers running Shairport Sync.
-  Container 501 plays through the USB audio adapter on port 8.3 to the Kitchen.
-  Container 502 uses 8.2 for the Driveway and Porch. Container 503 uses 8.1 for the Pool and Patio.</desc>
+     width="1160" height="410" viewBox="0 0 1160 410" role="img" aria-labelledby="title desc">
+  <title id="title">One server, three USB sound cards and three stereo amplifiers</title>
+  <desc id="desc">AirPlay reaches three containers on one Proxmox server. Each USB sound card
+    feeds a separate stereo amp over a 3.5 mm to dual RCA cable. Speaker wire runs from each amp
+    to the ceiling speakers in its zone. Container 501 uses port 8.3 for the kitchen,
+    502 uses 8.2 for the driveway and porch, and 503 uses 8.1 for the pool and patio.</desc>
   <defs>
     <style>
       text { font-family: "Helvetica Neue", Arial, sans-serif; fill: #fff3df; font-size: 21px; font-weight: 600 }
-      .header { fill: #c3d7df; font-size: 16px; font-weight: 700; letter-spacing: 2px; text-anchor: middle }
+      .header { fill: #c3d7df; font-size: 17px; font-weight: 700; letter-spacing: 1.4px; text-anchor: middle }
       .note { fill: #c3d7df; font-size: 17px; font-weight: 500 }
       .wire { fill: none; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round }
       .kitchen { color: #ffc15d }
       .porch { color: #ff8974 }
       .patio { color: #55dfcd }
     </style>
-    <g id="path">
-      <!-- Logical receiver, USB sound card and amplified output. -->
-      <path d="M264 0h19m273 0h83m165 0h85" class="wire" stroke="currentColor"/>
-      <path d="M276 -6l7 6-7 6m354 -12 7 6-7 6m250 -12 7 6-7 6" class="wire" stroke="currentColor"/>
-      <rect x="294" y="-36" width="264" height="72" rx="11" fill="#193c50"/>
-      <g transform="translate(335,0)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="none">
-        <path d="M0 -22l20 11v22L0 22l-20 -11v-22zM0 22V0l20 -11M0 0l-20 -11M-10 -16.5l20 11"/>
+    <linearGradient id="metal" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#fff3da"/>
+      <stop offset=".45" stop-color="#adb4b2"/>
+      <stop offset="1" stop-color="#6e7b84"/>
+    </linearGradient>
+    <pattern id="mesh" width="5" height="4" patternUnits="userSpaceOnUse">
+      <rect width="5" height="4" fill="#112636"/>
+      <circle cx="1.5" cy="1" r="1.1" fill="#96a7ad"/>
+      <circle cx="4" cy="3" r="1.1" fill="#96a7ad"/>
+    </pattern>
+    <g id="knob">
+      <circle r="12" fill="#060f19"/>
+      <circle r="10" fill="url(#metal)"/>
+      <path d="M-6 -7l4 5" stroke="#172433" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g id="route">
+      <!-- Server to USB adapter -->
+      <path d="M179 0h19m-6 -6 6 6-6 6M392 0h68m-6 -6 6 6-6 6" class="wire" stroke="currentColor"/>
+      <rect x="207" y="-37" width="186" height="74" rx="10" fill="#1e4155"/>
+      <g transform="translate(238,0)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="none">
+        <path d="M0 -19l17 9v20L0 19l-17 -9v-20zM0 19V0l17 -10M0 0l-17 -10M-9 -14l17 9"/>
       </g>
-      <text class="note" x="374" y="22">Shairport Sync</text>
-      <g transform="translate(648,0)">
-        <path fill="#d8e6e2" d="M0 -14h26v28H0z"/>
-        <path fill="#152b40" d="M6 -8h8v5H6zm0 11h8v5H6z"/>
-        <rect x="22" y="-23" width="59" height="46" rx="9" fill="currentColor"/>
-        <path d="M34 0h6l5 -11 8 22 5 -11h8" class="wire" stroke="#0a2537"/>
-        <rect x="80" y="-10" width="6" height="20" rx="2" fill="#c3d7df"/>
+      <text class="note" x="266" y="21">Shairport Sync</text>
+      <g transform="translate(468,0)">
+        <path fill="#d8e6e2" d="M0 -13h21v26H0z"/>
+        <path fill="#152b40" d="M5 -8h7v5H5zm0 11h7v5H5z"/>
+        <rect x="18" y="-26" width="92" height="52" rx="9" fill="currentColor"/>
+        <text x="64" y="-2" text-anchor="middle" style="fill:#0a2537">DAC</text>
+        <rect x="109" y="-9" width="7" height="18" rx="2" fill="#c3d7df"/>
       </g>
-      <text x="742" y="-3">DAC</text>
-      <g transform="translate(921,0)">
-        <rect x="-21" y="-31" width="42" height="62" rx="6" fill="#173849" stroke="currentColor" stroke-width="2.5"/>
-        <circle cy="-16" r="4.5" fill="currentColor"/>
-        <circle cy="9" r="13.5" fill="currentColor"/>
-        <circle cy="9" r="6" fill="#0b2233"/>
+      <!-- Stereo mini-jack to left and right RCA inputs -->
+      <path class="wire" stroke="currentColor" d="M586 0h41c21 0 16 -11 36 -11h30M627 0c21 0 16 11 36 11h30"/>
+      <rect x="584" y="-6" width="18" height="12" rx="3" fill="#b7c6ce"/>
+      <rect x="672" y="-17" width="20" height="12" rx="3" fill="#fff3df"/>
+      <rect x="672" y="5" width="20" height="12" rx="3" fill="#f36c62"/>
+      <!-- Three separate amplifiers share a rack -->
+      <rect x="696" y="-31" width="153" height="62" rx="7" fill="#09151f" stroke="#6b7981" stroke-width="1.5"/>
+      <rect x="702" y="-25" width="141" height="50" rx="4" fill="#162431"/>
+      <circle cx="717" cy="0" r="5" fill="currentColor"/>
+      <use xlink:href="#knob" x="742"/>
+      <use xlink:href="#knob" x="772"/>
+      <use xlink:href="#knob" transform="translate(815,0) scale(1.6)"/>
+      <path d="M693 35h159" stroke="#b08565" stroke-width="4" stroke-linecap="round"/>
+      <!-- Speaker wire and flush ceiling grille -->
+      <path d="M850 0h73m-7 -6 7 6-7 6" class="wire" stroke="currentColor"/>
+      <g transform="translate(969,0)">
+        <path d="M-35 -20h70" stroke="#7e939b" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cy="-13" rx="30" ry="12" fill="currentColor"/>
+        <ellipse cy="-12" rx="24" ry="8" fill="url(#mesh)"/>
+        <path d="M-10 7q10 9 20 0m-27 8q17 15 34 0m-41 8q24 21 48 0" class="wire" stroke="currentColor"/>
       </g>
     </g>
   </defs>
-  <rect width="1120" height="366" rx="20" fill="#0b2233"/>
-  <text class="header" x="100" y="43">AIRPLAY 2</text>
-  <text class="header" x="426" y="43">PROXMOX VE</text>
-  <text class="header" x="726" y="43">POWERED HUB</text>
-  <text class="header" x="987" y="43">SPEAKERS</text>
-  <g transform="translate(39,94)">
+  <rect width="1160" height="410" rx="20" fill="#0b2233"/>
+  <text class="header" x="75" y="42">AIRPLAY 2</text>
+  <text class="header" x="300" y="42">PROXMOX VE</text>
+  <text class="header" x="526" y="42">USB HUB</text>
+  <text class="header" x="773" y="42">AMP RACK</text>
+  <text class="header" x="1042" y="42">CEILING SPEAKERS</text>
+
+  <g transform="translate(24,115) scale(.84)">
     <rect width="122" height="220" rx="21" fill="#112e41" stroke="#fff1d7" stroke-width="3.5"/>
     <rect x="39" y="10" width="44" height="6" rx="3" fill="#fff1d7"/>
     <rect x="13" y="33" width="96" height="96" rx="12" fill="#234b58"/>
@@ -55,29 +86,37 @@
     <circle cx="71" cy="148" r="5" fill="#ffc15d"/>
     <path fill="#fff1d7" d="M51 170h7v20h-7zm13 0h7v20h-7zm-26 3v14l-10 -7zm46 0v14l10 -7z"/>
   </g>
-  <text x="206" y="187" class="note" text-anchor="middle">LAN</text>
-  <path class="wire" stroke="#a4c0cc" d="M172 204h92m-12 0v-76q0 -12 12 -12m-12 88v76q0 12 12 12"/>
-  <circle cx="252" cy="204" r="6" fill="#d5e9e7"/>
-  <rect x="279" y="65" width="294" height="278" rx="19" fill="#163345" stroke="#38596b" stroke-width="2"/>
-  <rect x="625" y="65" width="201" height="278" rx="19" fill="#163345" stroke="#38596b" stroke-width="2"/>
-  <path d="M644 160h163m-163 88h163" stroke="#375668" stroke-width="2"/>
+  <path class="wire" stroke="#a4c0cc" d="M134 208h45m-11 0v-81q0 -11 11 -11m-11 92v81q0 11 11 11"/>
+  <circle cx="168" cy="208" r="5" fill="#d5e9e7"/>
+  <rect x="194" y="64" width="212" height="288" rx="17" fill="#163345" stroke="#38596b" stroke-width="2"/>
+  <rect x="452" y="64" width="149" height="288" rx="17" fill="#163345" stroke="#38596b" stroke-width="2"/>
+  <path d="M466 162h121m-121 92h121" stroke="#375668" stroke-width="2"/>
+  <rect x="682" y="64" width="181" height="288" rx="13" fill="#342a28" stroke="#b08565" stroke-width="3"/>
+
   <g class="kitchen" transform="translate(0,116)">
-    <use xlink:href="#path"/>
-    <text x="374" y="-4">LXC 501</text>
-    <text class="note" x="742" y="20">Port 8.3</text>
-    <text x="960" y="7">Kitchen</text>
+    <use xlink:href="#route"/>
+    <text x="266" y="-4">LXC 501</text>
+    <text x="532" y="18" text-anchor="middle" style="fill:#0a2537;font-size:17px">Port 8.3</text>
+    <text x="1016" y="7">Kitchen</text>
   </g>
-  <g class="porch" transform="translate(0,204)">
-    <use xlink:href="#path"/>
-    <text x="374" y="-4">LXC 502</text>
-    <text class="note" x="742" y="20">Port 8.2</text>
-    <text x="960" y="-4">Driveway /</text>
-    <text x="960" y="21">Porch</text>
+  <g class="porch" transform="translate(0,208)">
+    <use xlink:href="#route"/>
+    <text x="266" y="-4">LXC 502</text>
+    <text x="532" y="18" text-anchor="middle" style="fill:#0a2537;font-size:17px">Port 8.2</text>
+    <text x="1016" y="-4">Driveway /</text>
+    <text x="1016" y="21">Porch</text>
   </g>
-  <g class="patio" transform="translate(0,292)">
-    <use xlink:href="#path"/>
-    <text x="374" y="-4">LXC 503</text>
-    <text class="note" x="742" y="20">Port 8.1</text>
-    <text x="960" y="7">Pool / Patio</text>
+  <g class="patio" transform="translate(0,300)">
+    <use xlink:href="#route"/>
+    <text x="266" y="-4">LXC 503</text>
+    <text x="532" y="18" text-anchor="middle" style="fill:#0a2537;font-size:17px">Port 8.1</text>
+    <text x="1016" y="7">Pool / Patio</text>
+  </g>
+  <path d="M168 308v55m261 -55v55m213 -52v52m258 -55v55" stroke="#87a9b7" stroke-width="1.8" stroke-dasharray="3 5"/>
+  <g text-anchor="middle">
+    <text class="note" x="168" y="386">Home network</text>
+    <text class="note" x="429" y="386">USB</text>
+    <text class="note" x="642" y="386">3.5 mm to dual RCA</text>
+    <text class="note" x="900" y="386">Speaker wire</text>
   </g>
 </svg>
