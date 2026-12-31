@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1120" height="366" viewBox="0 0 1120 366" role="img" aria-labelledby="title desc">
+  <title id="title">Three AirPlay 2 receivers on one Proxmox host</title>
+  <desc id="desc">A phone streams over the LAN to three Debian containers running Shairport Sync.
+  Container 501 plays through the USB audio adapter on port 8.3 to the Kitchen.
+  Container 502 uses 8.2 for the Driveway and Porch. Container 503 uses 8.1 for the Pool and Patio.</desc>
+  <defs>
+    <style>
+      text { font-family: "Helvetica Neue", Arial, sans-serif; fill: #fff3df; font-size: 21px; font-weight: 600 }
+      .header { fill: #c3d7df; font-size: 16px; font-weight: 700; letter-spacing: 2px; text-anchor: middle }
+      .note { fill: #c3d7df; font-size: 17px; font-weight: 500 }
+      .wire { fill: none; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round }
+      .kitchen { color: #ffc15d }
+      .porch { color: #ff8974 }
+      .patio { color: #55dfcd }
+    </style>
+    <g id="path">
+      <!-- Logical receiver, USB sound card and amplified output. -->
+      <path d="M264 0h19m273 0h83m165 0h85" class="wire" stroke="currentColor"/>
+      <path d="M276 -6l7 6-7 6m354 -12 7 6-7 6m250 -12 7 6-7 6" class="wire" stroke="currentColor"/>
+      <rect x="294" y="-36" width="264" height="72" rx="11" fill="#193c50"/>
+      <g transform="translate(335,0)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="none">
+        <path d="M0 -22l20 11v22L0 22l-20 -11v-22zM0 22V0l20 -11M0 0l-20 -11M-10 -16.5l20 11"/>
+      </g>
+      <text class="note" x="374" y="22">Shairport Sync</text>
+      <g transform="translate(648,0)">
+        <path fill="#d8e6e2" d="M0 -14h26v28H0z"/>
+        <path fill="#152b40" d="M6 -8h8v5H6zm0 11h8v5H6z"/>
+        <rect x="22" y="-23" width="59" height="46" rx="9" fill="currentColor"/>
+        <path d="M34 0h6l5 -11 8 22 5 -11h8" class="wire" stroke="#0a2537"/>
+        <rect x="80" y="-10" width="6" height="20" rx="2" fill="#c3d7df"/>
+      </g>
+      <text x="742" y="-3">DAC</text>
+      <g transform="translate(921,0)">
+        <rect x="-21" y="-31" width="42" height="62" rx="6" fill="#173849" stroke="currentColor" stroke-width="2.5"/>
+        <circle cy="-16" r="4.5" fill="currentColor"/>
+        <circle cy="9" r="13.5" fill="currentColor"/>
+        <circle cy="9" r="6" fill="#0b2233"/>
+      </g>
+    </g>
+  </defs>
+  <rect width="1120" height="366" rx="20" fill="#0b2233"/>
+  <text class="header" x="100" y="43">AIRPLAY 2</text>
+  <text class="header" x="426" y="43">PROXMOX VE</text>
+  <text class="header" x="726" y="43">POWERED HUB</text>
+  <text class="header" x="987" y="43">SPEAKERS</text>
+  <g transform="translate(39,94)">
+    <rect width="122" height="220" rx="21" fill="#112e41" stroke="#fff1d7" stroke-width="3.5"/>
+    <rect x="39" y="10" width="44" height="6" rx="3" fill="#fff1d7"/>
+    <rect x="13" y="33" width="96" height="96" rx="12" fill="#234b58"/>
+    <path d="M25 75v13m9 -21v29m9 -18v7m9 -30v53m9 -44v35m9 -51v67m9 -43v19m9 -28v37m9 -23v9"
+          stroke="#5be3cb" stroke-width="5" stroke-linecap="round"/>
+    <path d="M17 148h88" stroke="#73909c" class="wire"/>
+    <path d="M17 148h54" stroke="#ffc15d" class="wire"/>
+    <circle cx="71" cy="148" r="5" fill="#ffc15d"/>
+    <path fill="#fff1d7" d="M51 170h7v20h-7zm13 0h7v20h-7zm-26 3v14l-10 -7zm46 0v14l10 -7z"/>
+  </g>
+  <text x="206" y="187" class="note" text-anchor="middle">LAN</text>
+  <path class="wire" stroke="#a4c0cc" d="M172 204h92m-12 0v-76q0 -12 12 -12m-12 88v76q0 12 12 12"/>
+  <circle cx="252" cy="204" r="6" fill="#d5e9e7"/>
+  <rect x="279" y="65" width="294" height="278" rx="19" fill="#163345" stroke="#38596b" stroke-width="2"/>
+  <rect x="625" y="65" width="201" height="278" rx="19" fill="#163345" stroke="#38596b" stroke-width="2"/>
+  <path d="M644 160h163m-163 88h163" stroke="#375668" stroke-width="2"/>
+  <g class="kitchen" transform="translate(0,116)">
+    <use xlink:href="#path"/>
+    <text x="374" y="-4">LXC 501</text>
+    <text class="note" x="742" y="20">Port 8.3</text>
+    <text x="960" y="7">Kitchen</text>
+  </g>
+  <g class="porch" transform="translate(0,204)">
+    <use xlink:href="#path"/>
+    <text x="374" y="-4">LXC 502</text>
+    <text class="note" x="742" y="20">Port 8.2</text>
+    <text x="960" y="-4">Driveway /</text>
+    <text x="960" y="21">Porch</text>
+  </g>
+  <g class="patio" transform="translate(0,292)">
+    <use xlink:href="#path"/>
+    <text x="374" y="-4">LXC 503</text>
+    <text class="note" x="742" y="20">Port 8.1</text>
+    <text x="960" y="7">Pool / Patio</text>
+  </g>
+</svg>
